@@ -394,7 +394,7 @@ export interface ServerOptimizeResponse {
   lossScore: number;
 }
 
-/** Calls Pro/Server optimizer endpoint via HttpOnly cookie */
+/** Calls Server/Pro optimizer endpoint via HttpOnly cookie */
 export async function optimizeLayoutOnServer(payload: {
   cols: number;
   rows: number;
@@ -406,7 +406,7 @@ export async function optimizeLayoutOnServer(payload: {
   incoming_rate_per_min: number;
   throughput_per_min: number;
   hotspot?: { x: number; z: number } | null;
-}, proOnly = true): Promise<ServerOptimizeResponse | null> {
+}, proOnly = false): Promise<ServerOptimizeResponse | null> {
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 3500);

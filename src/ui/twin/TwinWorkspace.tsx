@@ -166,6 +166,12 @@ export function TwinWorkspace() {
                   }
                   canvas.removeEventListener('webglcontextlost', onLost);
                   canvas.removeEventListener('webglcontextrestored', onRestored);
+                  try {
+                    gl.renderLists?.dispose();
+                    gl.dispose();
+                  } catch {
+                    // ignore teardown errors
+                  }
                 };
               }}
             >

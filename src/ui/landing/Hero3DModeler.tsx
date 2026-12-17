@@ -607,6 +607,14 @@ export default function Hero3DModeler() {
   const [cameraMode, setCameraMode] = useState<HeroCameraMode>('isometric');
   const [autoOrbit, setAutoOrbit] = useState(true);
   const [paused, setPaused] = useState(false);
+  const heroGlCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      heroGlCleanupRef.current?.();
+      heroGlCleanupRef.current = null;
+    };
+  }, []);
 
   const currency = useEntitlementStore((s) => s.currency);
   const isInr = currency === 'INR';
@@ -717,9 +725,26 @@ export default function Hero3DModeler() {
         >
           <Canvas
             shadows
-            dpr={[1, 2]}
+            dpr={[1, 1.5]}
             camera={{ position: [3.5, 20.5, 22.5], fov: 38, near: 0.5, far: 150 }}
             gl={{ antialias: true, powerPreference: 'high-performance' }}
+            onCreated={({ gl }) => {
+              heroGlCleanupRef.current?.();
+              const canvas = gl.domElement;
+              const onLost = (e: Event) => {
+                e.preventDefault();
+              };
+              canvas.addEventListener('webglcontextlost', onLost);
+              heroGlCleanupRef.current = () => {
+                canvas.removeEventListener('webglcontextlost', onLost);
+                try {
+                  gl.renderLists?.dispose();
+                  gl.dispose();
+                } catch {
+                  // ignore teardown errors
+                }
+              };
+            }}
           >
             <ArchitecturalMaquetteScene
               venue={activeVenue}

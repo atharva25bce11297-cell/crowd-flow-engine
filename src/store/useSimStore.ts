@@ -2017,7 +2017,7 @@ export const useSimStore = create<SimStoreState>((set, get) => ({
           ],
         }));
 
-        if (engaged) {
+        if (engaged && get().user) {
           const cleanCells = stripBarricades(simEngine.grid);
           void optimizeLayoutOnServer({
             cols: cleanCells.cols,
@@ -2030,7 +2030,7 @@ export const useSimStore = create<SimStoreState>((set, get) => ({
             incoming_rate_per_min: simEngine.incomingRatePerMin,
             throughput_per_min: currentSnap.throughputPerMin,
             hotspot: currentSnap.hotspot,
-          }).then((srv) => {
+          }, false).then((srv) => {
             if (!srv || !get().rerouteActive || srv.activeTier === 0) return;
             set((s) => ({
               diagnosisSummary: `${srv.diagnosisSummary} (${srv.candidatesEvaluated} rollouts · loss ${srv.lossScore})`,

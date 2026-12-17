@@ -1,19 +1,5 @@
 import { Environment, Lightformer } from '@react-three/drei';
-import { Component, ReactNode, useEffect, useState } from 'react';
 import { UiThemeMode } from '../theme/warmConcrete';
-
-class HdriErrorBoundary extends Component<
-  { children: ReactNode; fallback: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
-}
 
 function ProceduralSoftboxEnvironment({ uiTheme }: { uiTheme: UiThemeMode }) {
   const isDark = uiTheme === 'dark';
@@ -61,46 +47,9 @@ function ProceduralSoftboxEnvironment({ uiTheme }: { uiTheme: UiThemeMode }) {
 }
 
 /**
- * Baked 1-frame Studio Softbox IBL Environment (resolution=256, frames=1).
- * Automatically upgrades to a drop-in 1K CC0 Poly Haven HDRI at /hdri/studio_maquette.hdr
- * when present, with zero console/runtime errors if absent.
+ * Baked 1-frame procedural Studio Softbox IBL Environment (resolution=256, frames=1).
+ * Zero external HDRI network fetches.
  */
 export function MaquetteEnvironment({ uiTheme }: { uiTheme: UiThemeMode }) {
-  const [hasLocalHdri, setHasLocalHdri] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    void fetch('/hdri/studio_maquette.hdr', { method: 'HEAD' })
-      .then((res) => {
-        if (cancelled) return;
-        const ct = (res.headers.get('content-type') || '').toLowerCase();
-        if (res.ok && !ct.includes('text/html')) {
-          setHasLocalHdri(true);
-        }
-      })
-      .catch(() => {
-        // Silent fallback to procedural Lightformer studio rig
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const fallbackRig = <ProceduralSoftboxEnvironment uiTheme={uiTheme} />;
-
-  if (!hasLocalHdri) {
-    return fallbackRig;
-  }
-
-  return (
-    <HdriErrorBoundary fallback={fallbackRig}>
-      <Environment
-        key={`hdr-env-${uiTheme}`}
-        resolution={256}
-        frames={1}
-        files="/hdri/studio_maquette.hdr"
-        environmentIntensity={uiTheme === 'dark' ? 0.72 : 0.9}
-      />
-    </HdriErrorBoundary>
-  );
+  return <ProceduralSoftboxEnvironment uiTheme={uiTheme} />;
 }

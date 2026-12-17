@@ -15,13 +15,6 @@ export interface SharedMaquettePbrMaps {
 }
 
 let cachedMaps: SharedMaquettePbrMaps | null = null;
-let dropInProbeStarted = false;
-const dropInOverrides: {
-  albedo?: THREE.Texture;
-  roughness?: THREE.Texture;
-  normal?: THREE.Texture;
-} = {};
-const overrideListeners = new Set<() => void>();
 
 function seededNoise(i: number, salt: number): number {
   const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
@@ -217,40 +210,8 @@ function buildBollardConcreteAlbedo(baseHex: string, darkMode: boolean): THREE.C
   return makeRepeatCanvasTex(canvas, 2, 2, true);
 }
 
-async function probeImageTexture(
-  url: string,
-  srgb: boolean,
-  repeatX: number,
-  repeatY: number
-): Promise<THREE.Texture | null> {
-  try {
-    const res = await fetch(url, { method: 'HEAD' });
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    if (!res.ok || !ct.startsWith('image/')) return null;
-    return await new Promise((resolve) => {
-      const loader = new THREE.TextureLoader();
-      loader.load(
-        url,
-        (tex) => {
-          tex.wrapS = THREE.RepeatWrapping;
-          tex.wrapT = THREE.RepeatWrapping;
-          tex.repeat.set(repeatX, repeatY);
-          tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-          tex.anisotropy = 4;
-          resolve(tex);
-        },
-        undefined,
-        () => resolve(null)
-      );
-    });
-  } catch {
-    return null;
-  }
-}
-
 /**
- * Returns singleton procedural PBR textures with automatic drop-in CC0 .webp upgrade support
- * (public/textures/concrete_albedo.webp, concrete_roughness.webp, concrete_normal.webp).
+ * Returns singleton procedural PBR textures with zero runtime network probes.
  */
 export function getSharedMaquetteMaps(): SharedMaquettePbrMaps {
   if (!cachedMaps) {
@@ -267,32 +228,6 @@ export function getSharedMaquetteMaps(): SharedMaquettePbrMaps {
     };
   }
 
-  if (!dropInProbeStarted && typeof window !== 'undefined') {
-    dropInProbeStarted = true;
-    void Promise.all([
-      probeImageTexture('/textures/concrete_albedo.webp', true, 8, 6),
-      probeImageTexture('/textures/concrete_roughness.webp', false, 8, 6),
-      probeImageTexture('/textures/concrete_normal.webp', false, 8, 6),
-    ]).then(([albedo, roughness, normal]) => {
-      let changed = false;
-      if (albedo) {
-        dropInOverrides.albedo = albedo;
-        changed = true;
-      }
-      if (roughness) {
-        dropInOverrides.roughness = roughness;
-        changed = true;
-      }
-      if (normal) {
-        dropInOverrides.normal = normal;
-        changed = true;
-      }
-      if (changed) {
-        overrideListeners.forEach((cb) => cb());
-      }
-    });
-  }
-
   return cachedMaps;
 }
 
@@ -300,15 +235,12 @@ export function getEffectiveConcreteMaps() {
   const base = getSharedMaquetteMaps();
   return {
     ...base,
-    dropInAlbedo: dropInOverrides.albedo ?? null,
-    effectiveRoughness: dropInOverrides.roughness ?? base.concreteRoughness,
-    effectiveNormal: dropInOverrides.normal ?? base.concreteNormal,
+    dropInAlbedo: null as THREE.Texture | null,
+    effectiveRoughness: base.concreteRoughness,
+    effectiveNormal: base.concreteNormal,
   };
 }
 
-export function subscribeConcreteMapOverrides(cb: () => void): () => void {
-  overrideListeners.add(cb);
-  return () => {
-    overrideListeners.delete(cb);
-  };
+export function subscribeConcreteMapOverrides(_cb: () => void): () => void {
+  return () => {};
 }
