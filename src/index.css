@@ -1,0 +1,413 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme='dark'] {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Dark Engineering Workspace Default — WCAG 2.2 AA (>= 4.5:1 text, >= 3:1 boundaries) */
+  --bg-canvas: #11100f;
+  --bg-surface: #1a1917;
+  --bg-surface-subtle: #24221f;
+  --border-hairline: #3e3a34;
+  --border-strong: #686259;
+  --text-primary: #f4f1ea;
+  --text-secondary: #d6d3cd;
+  --text-muted: #a8a29e;
+  --accent-primary: #f4f1ea;
+  --accent-thermal: #f06430;
+  --status-pass: #86efac;
+  --status-pass-bg: #14532d;
+  --status-fail: #fca5a5;
+  --status-fail-bg: #7f1d1d;
+
+  /* Shared Fruin LOS Tokens */
+  --los-a-b: #94a3b8;
+  --los-c: #14b8a6;
+  --los-d: #fbbf24;
+  --los-e: #fb923c;
+  --los-f: #f87171;
+
+  --bg-stage: var(--bg-canvas);
+  --bg-panel: rgba(26, 25, 23, 0.94);
+  --bg-panel-solid: var(--bg-surface);
+  --bg-recessed: var(--bg-surface-subtle);
+  --bg-recessed-solid: var(--bg-surface-subtle);
+  --action-primary: var(--accent-primary);
+  --action-primary-hover: #ffffff;
+  --action-primary-text: #11100f;
+  --wall-body: #524d45;
+  --wall-cap: #e6e1d6;
+  --thermal-safe: #2dd4bf;
+  --thermal-warn: #fbbf24;
+  --thermal-crush: #f87171;
+  --panel-shadow: inset 0 1px 0 rgba(255, 250, 240, 0.08), 0 16px 36px -12px rgba(0, 0, 0, 0.72);
+  --well-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+  --sheen-color: rgba(244, 241, 234, 0.06);
+}
+
+[data-theme='print'] {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Daylight Parity Mode — WCAG 2.2 AA (>= 4.5:1 text, >= 3:1 boundaries) */
+  --bg-canvas: #f7f5f0;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #efece6;
+  --border-hairline: #c7c1b5;
+  --border-strong: #8c857b;
+  --text-primary: #18181b;
+  --text-secondary: #44403c;
+  --text-muted: #57534e;
+  --accent-primary: #18181b;
+  --accent-thermal: #c2410c;
+  --status-pass: #15803d;
+  --status-pass-bg: #dcfce7;
+  --status-fail: #b91c1c;
+  --status-fail-bg: #fee2e2;
+
+  /* Shared Fruin LOS Tokens */
+  --los-a-b: #475569;
+  --los-c: #0f766e;
+  --los-d: #b45309;
+  --los-e: #c2410c;
+  --los-f: #b91c1c;
+
+  --bg-stage: var(--bg-canvas);
+  --bg-panel: rgba(255, 255, 255, 0.96);
+  --bg-panel-solid: var(--bg-surface);
+  --bg-recessed: var(--bg-surface-subtle);
+  --bg-recessed-solid: var(--bg-surface-subtle);
+  --action-primary: var(--accent-primary);
+  --action-primary-hover: #27272a;
+  --action-primary-text: #f7f5f0;
+  --wall-body: #c7c1b5;
+  --wall-cap: #1e1d1a;
+  --thermal-safe: #0f766e;
+  --thermal-warn: #b45309;
+  --thermal-crush: #b91c1c;
+  --panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 24px -10px rgba(24, 24, 27, 0.1);
+  --well-shadow: inset 0 1px 3px rgba(24, 24, 27, 0.08);
+  --sheen-color: rgba(24, 24, 27, 0.04);
+}
+
+/* Public B2B Architectural Daylight Theme Scope (/, /terms, /privacy, /refunds) */
+.architectural-daylight {
+  --bg-canvas: #F7F6F2;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #EFECE4;
+  --bg-stage: #F7F6F2;
+  --bg-panel: #FFFFFF;
+  --bg-panel-solid: #FFFFFF;
+  --bg-recessed: #EFECE4;
+  --bg-recessed-solid: #EFECE4;
+  --border-hairline: #DFDCD3;
+  --border-strong: #C5C0B4;
+  --text-primary: #141413;
+  --text-secondary: #52504A;
+  --text-muted: #6B6860;
+  --accent-primary: #1E293B;
+  --accent-thermal: #C84B24;
+  --action-primary: #1E293B;
+  --action-primary-hover: #0F172A;
+  --action-primary-text: #FFFFFF;
+  --status-pass: #2E6F5E;
+  --status-pass-bg: #E7F2EE;
+  --status-fail: #C84B24;
+  --status-fail-bg: #FCECE7;
+  --thermal-safe: #2E6F5E;
+  --thermal-warn: #B86B19;
+  --thermal-crush: #C84B24;
+  --los-a-b: #3B4D61;
+  --los-c: #2E6F5E;
+  --los-d: #B86B19;
+  --los-e: #C84B24;
+  --los-f: #C83E2B;
+  --panel-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
+  --well-shadow: none;
+  background-color: #F7F6F2;
+  color: #141413;
+}
+
+.architectural-daylight h1,
+.architectural-daylight h2,
+.architectural-daylight h3 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--accent-thermal);
+    outline-offset: 2px;
+  }
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+@layer components {
+  .architectural-daylight.bg-concrete-stage,
+  .architectural-daylight .bg-concrete-stage {
+    background-color: #F7F6F2;
+    background-image: none;
+  }
+
+  .architectural-daylight .panel-concrete {
+    background: #FFFFFF;
+    color: #141413;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid #DFDCD3;
+    box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
+  }
+
+  .architectural-daylight .well-concrete {
+    background: #EFECE4;
+    color: #141413;
+    border: 1px solid #DFDCD3;
+    box-shadow: none;
+  }
+
+  .architectural-daylight .action-primary {
+    background-color: #1E293B;
+    color: #FFFFFF;
+    box-shadow: none;
+  }
+
+  .architectural-daylight .action-primary:hover:not(:disabled) {
+    background-color: #0F172A;
+  }
+
+  .bg-concrete-stage,
+  .bg-command-stage {
+    background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(ellipse 70% 55% at 62% 40%, rgba(232, 93, 42, 0.04), transparent 68%),
+      radial-gradient(ellipse 55% 45% at 25% 75%, rgba(13, 148, 136, 0.04), transparent 65%);
+  }
+
+  .panel-concrete,
+  .hud-surface {
+    background: var(--bg-panel);
+    color: var(--text-primary);
+    backdrop-filter: blur(12px) saturate(110%);
+    -webkit-backdrop-filter: blur(12px) saturate(110%);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--panel-shadow);
+  }
+
+  .well-concrete,
+  .hud-recessed {
+    background: var(--bg-surface-subtle);
+    color: var(--text-primary);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--well-shadow);
+  }
+
+  .action-primary,
+  .hud-raised {
+    background-color: var(--action-primary);
+    color: var(--action-primary-text);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 250, 240, 0.18),
+      0 3px 10px -2px rgba(0, 0, 0, 0.28);
+    transition: transform 80ms ease, box-shadow 120ms ease, opacity 120ms ease;
+  }
+}
+
+.action-primary:hover:not(:disabled),
+.hud-raised:hover:not(:disabled) {
+  background-color: var(--action-primary-hover);
+}
+
+.action-primary:active:not(:disabled),
+.hud-raised:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* Cursor-tracked subtle radial hardware sheen helper */
+.sheen-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.sheen-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  background: radial-gradient(
+    120px circle at var(--sheen-x, -999px) var(--sheen-y, -999px),
+    var(--sheen-color),
+    transparent 75%
+  );
+  z-index: 1;
+}
+
+.sheen-card:hover::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-primary,
+  .hud-raised,
+  .animate-fade-up,
+  .animate-fade-up-delay,
+  .animate-fade-up-delay-2,
+  .cfe-stream-blue,
+  .cfe-stream-green,
+  .cfe-stream-core {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+input[type='range'] {
+  accent-color: var(--los-c);
+}
+
+@keyframes cfeFlowGlide {
+  0% {
+    stroke-dashoffset: 64;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cfe-stream-blue {
+  stroke-dasharray: 46 6;
+  animation: cfeFlowGlide 1.6s linear infinite;
+}
+
+.cfe-stream-green {
+  stroke-dasharray: 46 6;
+  animation: cfeFlowGlide 1.6s linear infinite;
+  animation-delay: -0.45s;
+}
+
+.cfe-stream-core {
+  stroke-dasharray: 20 4;
+  animation: cfeFlowGlide 1.3s linear infinite;
+}
+
+@keyframes fadeUpIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUpIn 0.45s ease-out both;
+}
+
+.animate-fade-up-delay {
+  animation: fadeUpIn 0.55s ease-out 0.08s both;
+}
+
+.animate-fade-up-delay-2 {
+  animation: fadeUpIn 0.65s ease-out 0.16s both;
+}
+
+.print-avoid-break {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+@page {
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #141413 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  :root,
+  [data-theme='dark'],
+  [data-theme='print'] {
+    --bg-canvas: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-surface-subtle: #f7f6f2;
+    --bg-panel: #ffffff;
+    --bg-panel-solid: #ffffff;
+    --bg-recessed: #f7f6f2;
+    --border-hairline: #dfdcd3;
+    --border-strong: #9ca3af;
+    --text-primary: #141413;
+    --text-secondary: #52504a;
+    --text-muted: #57534e;
+    --status-pass: #15803d;
+    --status-pass-bg: #dcfce7;
+    --status-fail: #b91c1c;
+    --status-fail-bg: #fee2e2;
+  }
+
+  .panel-concrete,
+  .well-concrete {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  table,
+  tr,
+  img,
+  svg {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

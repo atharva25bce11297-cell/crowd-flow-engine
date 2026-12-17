@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Allow: /terms
+Allow: /privacy
+Allow: /refunds
+Disallow: /live/
+Disallow: /review/
+Disallow: /api/

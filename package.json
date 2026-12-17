@@ -1,0 +1,43 @@
+{
+  "name": "crowdtwin",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "verify:presets": "node -e \"require('jiti')(process.cwd() + '/package.json')('./scripts/verify_presets.ts')\"",
+    "verify:optimizer": "node -e \"require('jiti')(process.cwd() + '/package.json')('./scripts/verify_optimizer.ts')\"",
+    "verify:hardware": "node -e \"require('jiti')(process.cwd() + '/package.json')('./scripts/verify_hardware_byoi.ts')\"",
+    "verify:links": "node scripts/check_vendor_links.mjs",
+    "verify:split": "node scripts/check_repo_split.mjs",
+    "postinstall": "node -e \"const fs=require('fs'),p=require('path');fs.mkdirSync('public/ort',{recursive:true});for(const f of['ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm'])fs.copyFileSync(p.join('node_modules/onnxruntime-web/dist',f),p.join('public/ort',f));\""
+  },
+  "dependencies": {
+    "@react-three/drei": "^9.117.3",
+    "@react-three/fiber": "^8.17.10",
+    "@react-three/postprocessing": "^2.16.3",
+    "@types/qrcode": "^1.5.6",
+    "framer-motion": "^11.11.17",
+    "lucide-react": "^0.460.0",
+    "onnxruntime-web": "^1.31.1",
+    "postprocessing": "^6.36.6",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.169.0",
+    "zustand": "^5.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.169.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.15",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}

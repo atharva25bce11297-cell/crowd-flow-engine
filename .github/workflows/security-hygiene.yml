@@ -1,0 +1,25 @@
+name: Security Hygiene & Build Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci && npx tsc --noEmit && npm run build
+      - name: Verify zero secrets or private models in dist/
+        run: |
+          if [ -d "dist/models" ]; then echo "ERROR: private models leaked into dist/"; exit 1; fi
+          if grep -rnE "TURNSTILE_SECRET_KEY|DODO_API_KEY|RAZORPAY_KEY_SECRET|APP_ENCRYPTION[_]KEY_B64" dist/; then
+            echo "ERROR: secret key pattern leaked into dist/"; exit 1;
+          fi
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
