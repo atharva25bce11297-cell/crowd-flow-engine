@@ -29,7 +29,98 @@ const CONFIGURED_TURNSTILE_SITE_KEY = (
     ?.VITE_TURNSTILE_SITE_KEY || ''
 ).trim();
 
+const TURNSTILE_SCRIPT_SRC =
+  'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const DEV_TURNSTILE_TOKEN = 'dev-turnstile-token-ok';
+
+let turnstileScriptPromise: Promise<NonNullable<Window['turnstile']>> | null = null;
+
+function loadTurnstileApi(): Promise<NonNullable<Window['turnstile']>> {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('Browser window unavailable for Turnstile.'));
+  }
+  if (window.turnstile) {
+    return Promise.resolve(window.turnstile);
+  }
+  if (turnstileScriptPromise) {
+    return turnstileScriptPromise;
+  }
+
+  turnstileScriptPromise = new Promise((resolve, reject) => {
+    let settled = false;
+    let pollId: number | undefined;
+    let timeoutId: number | undefined;
+
+    const cleanup = () => {
+      if (pollId !== undefined) window.clearInterval(pollId);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+
+    const succeed = () => {
+      if (settled || !window.turnstile) return;
+      settled = true;
+      cleanup();
+      resolve(window.turnstile);
+    };
+
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      'script[src*="challenges.cloudflare.com/turnstile/v0/api.js"]'
+    );
+    const script = existingScript ?? document.createElement('script');
+
+    const fail = (message: string) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      turnstileScriptPromise = null;
+      if (script.parentNode) {
+        script.parentNode.removeChild(script);
+      }
+      reject(new Error(message));
+    };
+
+    const onLoad = () => {
+      if (window.turnstile) {
+        succeed();
+        return;
+      }
+      pollId = window.setInterval(() => {
+        if (window.turnstile) succeed();
+      }, 50);
+    };
+
+    const onError = () => {
+      fail(
+        'Cloudflare Turnstile script failed to load. It may be blocked by a browser shield or ad-blocker.'
+      );
+    };
+
+    script.addEventListener('load', onLoad, { once: true });
+    script.addEventListener('error', onError, { once: true });
+
+    if (!existingScript) {
+      script.src = TURNSTILE_SCRIPT_SRC;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    } else if (window.turnstile) {
+      succeed();
+      return;
+    }
+
+    timeoutId = window.setTimeout(() => {
+      if (window.turnstile) {
+        succeed();
+      } else {
+        fail(
+          'Cloudflare Turnstile security check timed out or was blocked by a browser shield/ad-blocker.'
+        );
+      }
+    }, 10000);
+  });
+
+  return turnstileScriptPromise;
+}
 
 /**
  * Zero-Trust Operator Authentication Modal:
@@ -44,7 +135,6 @@ export function AuthModal() {
   const authPromptReason = useSimStore((s) => s.authPromptReason);
   const closeAuthModal = useSimStore((s) => s.closeAuthModal);
   const setUser = useSimStore((s) => s.setUser);
-  const uiTheme = useSimStore((s) => s.uiTheme);
   const refreshEntitlement = useEntitlementStore((s) => s.refreshEntitlement);
 
   const [mode, setMode] = useState<'LOGIN' | 'REGISTER'>('LOGIN');
@@ -53,6 +143,7 @@ export function AuthModal() {
   const [displayName, setDisplayName] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileReady, setTurnstileReady] = useState(false);
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
   const [devVerified, setDevVerified] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +152,17 @@ export function AuthModal() {
   const widgetIdRef = useRef<string | undefined>(undefined);
 
   const isDevFallback = !CONFIGURED_TURNSTILE_SITE_KEY;
+
+  const resetTurnstileWidget = () => {
+    setTurnstileToken('');
+    if (!isDevFallback && widgetIdRef.current && window.turnstile) {
+      try {
+        window.turnstile.reset(widgetIdRef.current);
+      } catch {
+        // ignore reset errors if widget unmounted
+      }
+    }
+  };
 
   useEffect(() => {
     if (authModalOpen) {
@@ -72,6 +174,8 @@ export function AuthModal() {
   useEffect(() => {
     if (!authModalOpen) {
       setTurnstileToken('');
+      setTurnstileReady(false);
+      setTurnstileError(null);
       setDevVerified(false);
       return;
     }
@@ -80,62 +184,74 @@ export function AuthModal() {
       setDevVerified(true);
       setTurnstileToken(DEV_TURNSTILE_TOKEN);
       setTurnstileReady(true);
+      setTurnstileError(null);
       return;
     }
 
-    const mountWidget = () => {
-      const el = turnstileBoxRef.current;
-      if (!el || !window.turnstile) return;
-      if (widgetIdRef.current) {
-        try {
-          window.turnstile.remove(widgetIdRef.current);
-        } catch {
-          // ignore
-        }
-      }
-      widgetIdRef.current = window.turnstile.render(el, {
-        sitekey: CONFIGURED_TURNSTILE_SITE_KEY,
-        theme: uiTheme === 'dark' ? 'dark' : 'light',
-        appearance: 'interaction-only',
-        callback: (token: string) => {
-          setTurnstileToken(token);
-          setTurnstileReady(true);
-        },
-        'expired-callback': () => setTurnstileToken(''),
-        'error-callback': () => setTurnstileToken(''),
-      });
-      setTurnstileReady(true);
-    };
+    let cancelled = false;
+    setTurnstileToken('');
+    setTurnstileReady(false);
+    setTurnstileError(null);
 
-    if (window.turnstile) {
-      mountWidget();
-    } else {
-      const existingScript = document.querySelector<HTMLScriptElement>(
-        'script[src*="challenges.cloudflare.com/turnstile/v0/api.js"]'
-      );
-      if (!existingScript) {
-        const script = document.createElement('script');
-        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-        script.async = true;
-        script.defer = true;
-        script.onload = mountWidget;
-        document.head.appendChild(script);
-      } else {
-        existingScript.addEventListener('load', mountWidget);
-      }
-    }
+    void loadTurnstileApi()
+      .then((turnstile) => {
+        if (cancelled) return;
+        const el = turnstileBoxRef.current;
+        if (!el) return;
+
+        if (widgetIdRef.current) {
+          try {
+            turnstile.remove(widgetIdRef.current);
+          } catch {
+            // ignore
+          }
+          widgetIdRef.current = undefined;
+        }
+        el.innerHTML = '';
+
+        widgetIdRef.current = turnstile.render(el, {
+          sitekey: CONFIGURED_TURNSTILE_SITE_KEY,
+          theme: 'light',
+          callback: (token: string) => {
+            setTurnstileToken(token);
+            setTurnstileError(null);
+          },
+          'expired-callback': () => {
+            setTurnstileToken('');
+          },
+          'error-callback': () => {
+            setTurnstileToken('');
+            setTurnstileError(
+              'Cloudflare Turnstile verification could not complete. Check browser shields/ad-blockers and retry.'
+            );
+          },
+        });
+        setTurnstileReady(true);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setTurnstileReady(false);
+        setTurnstileToken('');
+        setTurnstileError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to load Cloudflare Turnstile security check.'
+        );
+      });
 
     return () => {
+      cancelled = true;
       if (widgetIdRef.current && window.turnstile) {
         try {
           window.turnstile.remove(widgetIdRef.current);
-          widgetIdRef.current = undefined;
         } catch {
           // ignore
         }
+        widgetIdRef.current = undefined;
       }
+      setTurnstileReady(false);
     };
-  }, [authModalOpen, mode, uiTheme, isDevFallback]);
+  }, [authModalOpen, isDevFallback]);
 
   if (!authModalOpen) return null;
 
@@ -178,10 +294,7 @@ export function AuthModal() {
       closeAuthModal();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed.');
-      if (!isDevFallback && widgetIdRef.current && window.turnstile) {
-        window.turnstile.reset(widgetIdRef.current);
-        setTurnstileToken('');
-      }
+      resetTurnstileWidget();
     } finally {
       setLoading(false);
     }
@@ -218,8 +331,11 @@ export function AuthModal() {
           <button
             type="button"
             onClick={() => {
-              setMode('LOGIN');
-              setError(null);
+              if (mode !== 'LOGIN') {
+                setMode('LOGIN');
+                setError(null);
+                resetTurnstileWidget();
+              }
             }}
             className={`py-1.5 rounded-[3px] text-xs font-medium transition ${
               mode === 'LOGIN'
@@ -232,8 +348,11 @@ export function AuthModal() {
           <button
             type="button"
             onClick={() => {
-              setMode('REGISTER');
-              setError(null);
+              if (mode !== 'REGISTER') {
+                setMode('REGISTER');
+                setError(null);
+                resetTurnstileWidget();
+              }
             }}
             className={`py-1.5 rounded-[3px] text-xs font-medium transition ${
               mode === 'REGISTER'
@@ -340,15 +459,25 @@ export function AuthModal() {
                 </span>
               </button>
             ) : (
-              <div
-                ref={turnstileBoxRef}
-                className="min-h-[38px] rounded-[4px] border border-[var(--border-hairline)] well-concrete flex items-center justify-center px-2 py-1 text-[11px] font-mono text-[var(--text-muted)]"
-              >
-                {turnstileToken
-                  ? 'Verified by Cloudflare Turnstile (Managed)'
-                  : !turnstileReady
-                  ? 'Verifying browser session...'
-                  : 'Complete verification check if prompted'}
+              <div className="relative min-h-[65px] rounded-[4px] border border-[var(--border-hairline)] well-concrete flex items-center justify-center px-2 py-1.5">
+                {!turnstileReady && !turnstileError && (
+                  <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-mono text-[var(--text-muted)]">
+                    Loading security check...
+                  </span>
+                )}
+                {turnstileError && (
+                  <span className="relative z-10 text-[11px] text-[var(--status-fail)] text-center px-2">
+                    {turnstileError}
+                  </span>
+                )}
+                <div
+                  ref={turnstileBoxRef}
+                  className={
+                    turnstileError
+                      ? 'hidden'
+                      : 'w-full flex items-center justify-center min-h-[65px]'
+                  }
+                />
               </div>
             )}
           </div>
